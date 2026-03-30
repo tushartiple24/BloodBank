@@ -32,6 +32,7 @@ Change the 'password': '12345' value to your actual local PostgreSQL password.
 💻 How to Run the Project
 1. Prerequisites:
 Ensure you have Python and PostgreSQL installed on your machine. You will also need to create a database named bloodbankdb and execute the provided SQL schema to build the tables and triggers.
+see the Database Schema file for databse creation.
 
 2. Install Dependencies:
 Open your terminal in the project directory and run:
