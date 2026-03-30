@@ -1,0 +1,89 @@
+-- ====================================================================
+-- Blood Bank Management System - Database Schema
+-- DBMS Mini-Project
+-- ====================================================================
+
+-- 1. CLEANUP (Drop existing tables to allow for a fresh initialization)
+DROP TABLE IF EXISTS BLOOD_REQUEST CASCADE;
+DROP TABLE IF EXISTS DONATION_RECORD CASCADE;
+DROP TABLE IF EXISTS DONOR CASCADE;
+DROP TABLE IF EXISTS HOSPITAL CASCADE;
+DROP TABLE IF EXISTS BLOOD_INVENTORY CASCADE;
+
+-- 2. CREATE PARENT TABLES
+CREATE TABLE BLOOD_INVENTORY (
+    Blood_Grp VARCHAR(5) PRIMARY KEY,
+    Total_Qty INT DEFAULT 0
+);
+
+CREATE TABLE HOSPITAL (
+    Hosp_ID SERIAL PRIMARY KEY,
+    Name VARCHAR(150) NOT NULL,
+    City VARCHAR(100),
+    Contact VARCHAR(15)
+);
+
+-- 3. CREATE CHILD TABLES (With Foreign Keys)
+CREATE TABLE DONOR (
+    Donor_ID SERIAL PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Age INT NOT NULL,
+    Blood_Grp VARCHAR(5),
+    Contact VARCHAR(15),
+    Last_Date DATE,
+    FOREIGN KEY (Blood_Grp) REFERENCES BLOOD_INVENTORY(Blood_Grp)
+);
+
+CREATE TABLE DONATION_RECORD (
+    Donation_ID SERIAL PRIMARY KEY,
+    Donor_ID INT,
+    Date DATE NOT NULL,
+    Qty_ml INT NOT NULL,
+    FOREIGN KEY (Donor_ID) REFERENCES DONOR(Donor_ID)
+);
+
+CREATE TABLE BLOOD_REQUEST (
+    Req_ID SERIAL PRIMARY KEY,
+    Hosp_ID INT,
+    Date DATE NOT NULL,
+    Grp_Needed VARCHAR(5) NOT NULL,
+    Qty_ml INT NOT NULL,
+    Status VARCHAR(20) DEFAULT 'Pending',
+    FOREIGN KEY (Hosp_ID) REFERENCES HOSPITAL(Hosp_ID)
+);
+
+-- 4. INITIALIZE MASTER INVENTORY
+INSERT INTO BLOOD_INVENTORY (Blood_Grp, Total_Qty) VALUES 
+('A+', 0), ('A-', 0), 
+('B+', 0), ('B-', 0), 
+('O+', 0), ('O-', 0), 
+('AB+', 0), ('AB-', 0);
+
+-- ====================================================================
+-- 5. AUTOMATION: POSTGRESQL TRIGGERS
+-- ====================================================================
+
+-- Function: Automatically update inventory and donor profile on new donation
+CREATE OR REPLACE FUNCTION update_inventory_on_donation()
+RETURNS TRIGGER AS $$
+DECLARE
+    donor_bg VARCHAR(5);
+BEGIN
+    -- A. Find the blood group of the donor
+    SELECT blood_grp INTO donor_bg FROM donor WHERE donor_id = NEW.donor_id;
+
+    -- B. Add the donated quantity to the master inventory
+    UPDATE blood_inventory SET total_qty = total_qty + NEW.qty_ml WHERE blood_grp = donor_bg;
+
+    -- C. Update the donor's personal profile with their most recent donation date
+    UPDATE donor SET last_date = NEW.date WHERE donor_id = NEW.donor_id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger: Listens for INSERTs on the donation_record table
+CREATE TRIGGER after_donation_insert
+AFTER INSERT ON donation_record
+FOR EACH ROW
+EXECUTE FUNCTION update_inventory_on_donation();
