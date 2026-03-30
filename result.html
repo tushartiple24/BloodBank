@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>System Message</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 50px; display: flex; justify-content: center; align-items: center; height: 70vh; margin: 0;}
+        .message-card { background: white; width: 400px; padding: 40px; border-radius: 10px; box-shadow: 0px 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        
+        /* If the message contains "Error", make it red. Otherwise, make it green. */
+        h2 { color: {% if 'Error' in message %} #d9534f {% else %} #4CAF50 {% endif %}; font-size: 24px; margin-bottom: 20px;}
+        
+        p { color: #555; font-size: 16px; margin-bottom: 30px; line-height: 1.5; }
+        .nav-btn { background-color: #0288d1; padding: 12px 25px; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; transition: 0.3s;}
+        .nav-btn:hover { background-color: #01579b; box-shadow: 0px 4px 8px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="message-card">
+    <h2>System Message</h2>
+    <p>{{ message }}</p>
+    
+    <a href="{{ return_url }}" class="nav-btn">← Go Back</a>
+</div>
+
+</body>
+</html>

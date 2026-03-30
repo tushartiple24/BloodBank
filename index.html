@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blood Bank Management System</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px;}
+        .form-container { background: white; width: 350px; padding: 20px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0,0,0,0.1); }
+        h2 { color: #d9534f; text-align: center; font-size: 20px;}
+        label { font-weight: bold; margin-top: 10px; display: block; font-size: 14px;}
+        input, select { width: 100%; padding: 8px; margin: 5px 0 15px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box;}
+        button { width: 100%; padding: 10px; background-color: #d9534f; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;}
+        button:hover { background-color: #c9302c; }
+        .nav-bar { width: 100%; text-align: center; margin-bottom: 20px; }
+        .nav-btn { background-color: #0288d1; padding: 10px 20px; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 0 10px;}
+        .nav-btn:hover { background-color: #01579b; }
+        
+        /* POPUP CSS */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center;
+            border-radius: 5px; padding: 16px; position: fixed; z-index: 1000; left: 50%; top: 20px;
+            transform: translateX(-50%); font-weight: bold; box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+            border-left: 6px solid #4CAF50; /* Green by default */
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 3.5s; }
+        #toast.error { border-left-color: #f44336; } /* Red for errors */
+        @keyframes fadein { from {top: 0; opacity: 0;} to {top: 20px; opacity: 1;} }
+        @keyframes fadeout { from {top: 20px; opacity: 1;} to {top: 0; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+<div id="toast">Message goes here</div>
+
+<div class="nav-bar">
+    <a href="/inventory" class="nav-btn">View Live Inventory</a>
+    <a href="/records" class="nav-btn">View All Database Records</a>
+</div>
+
+<div class="form-container">
+    <h2>1. Register Donor</h2>
+    <form action="/add_donor" method="POST">
+        <label>Full Name:</label> <input type="text" name="name" required>
+        <label>Age:</label> <input type="number" name="age" required>
+        <label>Blood Group:</label>
+        <select name="blood_group" required>
+            <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
+            <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+        </select>
+        <label>Contact Number:</label> <input type="text" name="contact" required>
+        <label>Last Donation Date (Optional):</label> <input type="date" name="last_date">
+        <button type="submit">Submit</button>
+    </form>
+</div>
+
+<div class="form-container">
+    <h2>2. Log Blood Donation</h2>
+    <form action="/log_donation" method="POST">
+        <label>Select Donor:</label> 
+        <select name="donor_id" required>
+            <option value="" disabled selected>-- Choose a Donor --</option>
+            {% for d in donors %}
+                <option value="{{ d[0] }}">{{ d[1] }} ({{ d[2] }})</option>
+            {% endfor %}
+        </select>
+        <label>Quantity Logged (ml):</label> <input type="number" name="qty" required>
+        <button type="submit">Log Donation</button>
+    </form>
+</div>
+
+<div class="form-container">
+    <h2>3. Register Hospital</h2>
+    <form action="/add_hospital" method="POST">
+        <label>Hospital Name:</label> <input type="text" name="name" required>
+        <label>City:</label> <input type="text" name="city" required>
+        <label>Contact Number:</label> <input type="text" name="contact" required>
+        <button type="submit">Submit</button>
+    </form>
+</div>
+
+<div class="form-container">
+    <h2>4. Request Blood</h2>
+    <form action="/request_blood" method="POST">
+        <label>Select Hospital:</label> 
+        <select name="hosp_id" required>
+            <option value="" disabled selected>-- Choose a Hospital --</option>
+            {% for h in hospitals %}
+                <option value="{{ h[0] }}">{{ h[1] }}</option>
+            {% endfor %}
+        </select>
+        <label>Blood Group Needed:</label>
+        <select name="blood_group" required>
+            <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
+            <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+        </select>
+        <label>Quantity Requested (ml):</label> <input type="number" name="qty" required>
+        <button type="submit">Submit Request</button>
+    </form>
+</div>
+
+<script>
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Stop page from reloading
+            
+            // 1. Grab the button and disable it immediately
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerText;
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Processing...";
+            submitBtn.style.backgroundColor = "#ccc"; // Make it look grayed out
+            
+            // 2. Send the data to Python
+            const formData = new FormData(form);
+            const response = await fetch(form.action, { method: 'POST', body: formData });
+            const result = await response.json();
+            
+            // 3. Show the pop-up
+            const toast = document.getElementById("toast");
+            toast.innerText = result.message;
+            toast.className = "show"; 
+            
+            if(result.status === 'success') {
+                toast.classList.remove("error");
+                form.reset(); // Clear the form
+            } else {
+                toast.classList.add("error");
+            }
+            
+            // 4. Re-enable the button after the process is done
+            submitBtn.disabled = false;
+            submitBtn.innerText = originalText;
+            submitBtn.style.backgroundColor = "#d9534f"; // Turn it back to red
+            
+            // 5. Hide the popup after 4 seconds
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 4000);
+        });
+    });
+</script>
+
+</body>
+</html>
